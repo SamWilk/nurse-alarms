@@ -105,7 +105,7 @@ struct DatePickerView: View {
     
     private func deleteAllDates() {
         let alarmsToDelete = alarms(for: datesPicked) + alarms(for: dates)
-        cancelNotifications(for: alarmsToDelete)
+        AlarmNotificationService.cancel(for: alarmsToDelete)
         deleteAlarms(for: datesPicked)
         deleteAlarms(for: dates)
         datesPicked.forEach { context.delete($0) }
@@ -120,7 +120,7 @@ struct DatePickerView: View {
     
     private func deleteDate(_ date: DateSelected) {
         removeDateFromCalendarSelection(date)
-        cancelNotifications(for: alarms(for: date))
+        AlarmNotificationService.cancel(for: alarms(for: date))
         deleteAlarms(for: date)
         context.delete(date)
         
@@ -133,7 +133,7 @@ struct DatePickerView: View {
     
     private func removeDateFromCalendarSelection(_ date: DateSelected) {
         dates = dates.filter {
-            $0.day != date.Day || $0.month != date.Month || $0.year != date.Year
+            !date.matches(month: $0.month ?? 0, day: $0.day ?? 0, year: $0.year ?? 0)
         }
     }
     
@@ -165,17 +165,19 @@ struct DatePickerView: View {
     
     private func alarms(for date: DateSelected) -> [Alarm] {
         createdAlarms.filter { alarm in
-            alarm.DateSelected.Day == date.Day
-            && alarm.DateSelected.Month == date.Month
-            && alarm.DateSelected.Year == date.Year
+            alarm.matches(month: date.Month, day: date.Day, year: date.Year)
         }
     }
     
     private func alarms(for date: DateComponents) -> [Alarm] {
-        createdAlarms.filter { alarm in
-            alarm.DateSelected.Day == date.day
-            && alarm.DateSelected.Month == date.month
-            && alarm.DateSelected.Year == date.year
+        guard let month = date.month,
+              let day = date.day,
+              let year = date.year else {
+            return []
+        }
+
+        return createdAlarms.filter { alarm in
+            alarm.matches(month: month, day: day, year: year)
         }
     }
 }
@@ -270,16 +272,12 @@ struct SaveDatesView: View {
         var value = false
         
         if !dates.isEmpty {
-            let check = DateSelected(
-                Month: dateToCheck.month ?? 1,
-                Year: dateToCheck.year ?? 1,
-                Day: dateToCheck.day ?? 1
-            )
-            
             dates.forEach{ item in
-                if (item.Day == check.Day
-                    && item.Month == check.Month
-                    && item.Year == check.Year){
+                if item.matches(
+                    month: dateToCheck.month ?? 0,
+                    day: dateToCheck.day ?? 0,
+                    year: dateToCheck.year ?? 0
+                ) {
                     value = true
                 }
             }

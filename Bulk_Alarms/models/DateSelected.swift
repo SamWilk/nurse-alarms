@@ -20,5 +20,9 @@ final class DateSelected{
         self.Year = Year
         self.Day = Day
     }
+
+    func matches(month: Int, day: Int, year: Int) -> Bool {
+        Month == month && Day == day && Year == year
+    }
     
 }
